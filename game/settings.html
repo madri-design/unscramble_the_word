@@ -9,7 +9,7 @@
   <h1>Game Settings</h1>
 
   <div>
-    <label for="rounds">Number of Rounds (5 - 100):</label>
+    <label for="rounds">Number of Rounds (5 till 100 only):</label>
     <input type="number" id="rounds" value="30" min="5" max="100">
   </div>
   <br>
@@ -17,25 +17,24 @@
   <div>
     <label for="difficulty">Difficulty:</label>
     <select id="difficulty">
-      <option value="all">Mixed (All Lengths)</option>
-      <option value="easy">Easy (4 - 5 Letters)</option>
-      <option value="medium">Medium (6 - 7 Letters)</option>
-      <option value="hard">Hard (8+ Letters)</option>
+      <option value="all">Mixed</option>
+      <option value="easy">Easy</option>
+      <option value="medium">Medium</option>
+      <option value="hard">Hard</option>
     </select>
   </div>
   <br>
 
   <div>
     <label for="caseSensitive">
-      <input type="checkbox" id="caseSensitive"> Strict Capitalization
+      <input type="checkbox" id="caseSensitive"> Case sensitive?
     </label>
   </div>
   <br>
 
-  <button onclick="saveAndStart()">Save & Start Game</button>
+  <button onclick="saveAndStart()">Start playing</button>
 
   <script>
-    // Load previously saved settings if they exist
     window.onload = function() {
       if (localStorage.getItem("unscramble_rounds")) {
         document.getElementById("rounds").value = localStorage.getItem("unscramble_rounds");
@@ -52,17 +51,14 @@
       let rounds = parseInt(document.getElementById("rounds").value);
       const difficulty = document.getElementById("difficulty").value;
       const caseSensitive = document.getElementById("caseSensitive").checked;
-
-      // Keep rounds within safe limits
+      
       if (isNaN(rounds) || rounds < 1) rounds = 10;
       if (rounds > 150) rounds = 150;
 
-      // Save settings to localStorage
       localStorage.setItem("unscramble_rounds", rounds);
       localStorage.setItem("unscramble_difficulty", difficulty);
       localStorage.setItem("unscramble_case", caseSensitive);
 
-      // Go to the game page
       window.location.href = "game.html";
     }
   </script>
