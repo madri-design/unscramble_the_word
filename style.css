@@ -1,0 +1,13 @@
+
+body {
+  font-family: monospace;
+}
+.bold {
+  font-weight: bolder;
+}
+.gamestart {
+  text-align: center;
+  font-size: 29px;
+  text-decoration: underline;
+  color: darkseagreen;
+}
