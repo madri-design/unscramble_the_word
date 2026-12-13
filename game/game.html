@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
+  <title>Unscramble the Word</title>
+  <link rel="stylesheet" href="style2.css">
+</head>
+<body>
+  <p>
+    Round: <span id="round">1</span> / <span id="maxRounds">30</span> | 
+    Score: <span id="score">0</span> | 
+    <a href="settings.html">Settings</a>
+  </p>
+
+  <h1 id="word"></h1>
+
+  <span>
+    <input type="text" id="guess" placeholder="Enter your answer.." class="text" onkeydown="checkEnter(event)">
+    <button onclick="submitGuess()" id="submitBtn">Submit</button>
+    <button onclick="clearInput()" id="clearBtn">Clear</button>
+    <button onclick="skipWord()" id="skipBtn">Skip / N/A</button>
+  </span>
+
+  <h2><label>Answer was: </label><bdi id="answer"></bdi></h2>
+
+  <div>
+    <button onclick="endGame()" id="endBtn">End Game</button>
+    <button onclick="resetGame()" id="resetBtn">Reset / Try Again</button>
+  </div>
+
+  <script>
+    const wordBank = [
+      // Easy (4-5 letters)
+      "Acid", "Army", "Baby", "Back", "Ball", "Band", "Bank", "Base", "Bear", "Beat",
+      "Bell", "Bird", "Blue", "Boat", "Body", "Bone", "Book", "Boot", "Bowl", "Cake",
+      "Camp", "Card", "Care", "Case", "Cash", "City", "Club", "Coat", "Code", "Cold",
+      "Apple", "Beach", "Brain", "Bread", "Brush", "Chair", "Chest", "Clock", "Cloud", "Dance",
+      "Dream", "Drink", "Earth", "Flame", "Fruit", "Ghost", "Glass", "Grape", "Green", "Heart",
+      "Horse", "House", "Juice", "Light", "Lemon", "Magic", "Money", "Mouse", "Music", "Night",
+
+      // Medium (6-7 letters)
+      "Animal", "Answer", "Artist", "Autumn", "Banana", "Basket", "Battle", "Beauty", "Branch", "Bridge",
+      "Bright", "Broken", "Butter", "Button", "Camera", "Castle", "Center", "Change", "Circle", "Coffee",
+      "Copper", "Corner", "Desert", "Doctor", "Dragon", "Energy", "Engine", "Escape", "Family", "Father",
+      "Airport", "Balance", "Balloon", "Battery", "Blanket", "Brother", "Captain", "Century", "Channel", "Chapter",
+      "Chicken", "Climate", "College", "Company", "Concert", "Country", "Courage", "Culture", "Diamond", "Digital",
+      "Dolphin", "Evening", "Factory", "Feather", "Festival", "Freedom", "Gallery", "Garbage", "History", "Holiday",
+
+      // Hard (8+ letters)
+      "Absolute", "Accident", "Activity", "Addition", "Adventure", "Airplane", "Alphabet", "Altitude", "Ambition", "Ancestor",
+      "Anything", "Argument", "Audience", "Backward", "Basement", "Bathroom", "Birthday", "Boundary", "Building", "Calendar",
+      "Campaign", "Capacity", "Category", "Champion", "Chemical", "Children", "Circular", "Commerce", "Computer", "Constant",
+      "Dinosaur", "Director", "Disaster", "Discover", "Distance", "Document", "Elephant", "Engineer", "Envelope", "Exercise",
+      "Feedback", "Football", "Forecast", "Fraction", "Function", "Hospital", "Identity", "Industry", "Internet", "Keyboard",
+      "Language", "Laughter", "Magazine", "Marathon", "Medicine", "Mountain", "Mushroom", "Neighbor", "Notebook", "November"
+    ];
+
+    const maxRounds = parseInt(localStorage.getItem("unscramble_rounds")) || 30;
+    const difficulty = localStorage.getItem("unscramble_difficulty") || "all";
+    const caseSensitive = localStorage.getItem("unscramble_case") === "true";
+
+    let gameWords = [];
+    let currentRound = 0;
+    let score = 0;
+    let currentWord = "";
+    let roundTimer = null;
+    let isTransitioning = false;
+
+    const guessInput = document.getElementById("guess");
+    const wordDisplay = document.getElementById("word");
+    const answerDisplay = document.getElementById("answer");
+    const roundDisplay = document.getElementById("round");
+    const maxRoundsDisplay = document.getElementById("maxRounds");
+    const scoreDisplay = document.getElementById("score");
+
+    function shuffleArray(array) {
+      let shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function setupGameWords() {
+      let filtered = wordBank.filter(word => {
+        if (difficulty === "easy") return word.length <= 5;
+        if (difficulty === "medium") return word.length >= 6 && word.length <= 7;
+        if (difficulty === "hard") return word.length >= 8;
+        return true;
+      });
+
+      gameWords = shuffleArray(filtered).slice(0, maxRounds);
+      maxRoundsDisplay.textContent = gameWords.length;
+    }
+
+    function scrambleWord(word) {
+      let letters = word.split("");
+      for (let i = letters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [letters[i], letters[j]] = [letters[j], letters[i]];
+      }
+      const scrambled = letters.join("");
+      return scrambled.toLowerCase() === word.toLowerCase() ? scrambleWord(word) : scrambled;
+    }
+
+    function loadRound() {
+      isTransitioning = false;
+      if (currentRound < gameWords.length) {
+        currentWord = gameWords[currentRound];
+        wordDisplay.textContent = scrambleWord(currentWord);
+        roundDisplay.textContent = currentRound + 1;
+        guessInput.value = "";
+        guessInput.style.color = "black";
+        guessInput.focus();
+      } else {
+        endGame();
+      }
+    }
+
+    function submitGuess() {
+      if (isTransitioning) return;
+
+      const userGuess = guessInput.value.trim();
+      if (userGuess === "") return;
+
+      isTransitioning = true;
+      const isCorrect = caseSensitive 
+        ? userGuess === currentWord 
+        : userGuess.toLowerCase() === currentWord.toLowerCase();
+
+      if (isCorrect) {
+        guessInput.style.color = "green";
+        answerDisplay.textContent = currentWord + " (Correct!)";
+        score++;
+        scoreDisplay.textContent = score;
+      } else {
+        guessInput.style.color = "red";
+        answerDisplay.textContent = currentWord + " (Wrong!)";
+      }
+
+      currentRound++;
+      roundTimer = setTimeout(loadRound, 1000);
+    }
+
+    function skipWord() {
+      if (isTransitioning) return;
+
+      isTransitioning = true;
+      guessInput.style.color = "gray";
+      answerDisplay.textContent = currentWord + " (Skipped)";
+      currentRound++;
+      roundTimer = setTimeout(loadRound, 1000);
+    }
+
+    function endGame() {
+      clearTimeout(roundTimer);
+      isTransitioning = true;
+      wordDisplay.textContent = "Game Over! Final Score: " + score + " / " + gameWords.length;
+      guessInput.disabled = true;
+      document.getElementById("submitBtn").disabled = true;
+      document.getElementById("clearBtn").disabled = true;
+      document.getElementById("skipBtn").disabled = true;
+      document.getElementById("endBtn").disabled = true;
+    }
+
+    function resetGame() {
+      clearTimeout(roundTimer);
+      currentRound = 0;
+      score = 0;
+      scoreDisplay.textContent = "0";
+      answerDisplay.textContent = "";
+
+      // Re-enable all inputs and buttons
+      guessInput.disabled = false;
+      document.getElementById("submitBtn").disabled = false;
+      document.getElementById("clearBtn").disabled = false;
+      document.getElementById("skipBtn").disabled = false;
+      document.getElementById("endBtn").disabled = false;
+
+      // Shuffle a fresh set of words and start Round 1
+      setupGameWords();
+      loadRound();
+    }
+
+    function clearInput() {
+      guessInput.value = "";
+      guessInput.style.color = "black";
+      guessInput.focus();
+    }
+
+    function checkEnter(event) {
+      if (event.key === "Enter") {
+        submitGuess();
+      }
+    }
+
+    // Start the game on page load
+    setupGameWords();
+    loadRound();
+  </script>
+</body>
+</html>
